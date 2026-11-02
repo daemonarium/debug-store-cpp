@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 #include <map>
-#include <examples/structures/debug_store.hpp>
+#include <waos/debug_store.hpp>
 #include <serialization/socket_rpc_server.hpp>
 #include <serialization/socket_message_channel.hpp>
 

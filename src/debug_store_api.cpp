@@ -1,4 +1,4 @@
-#include <examples/structures/debug_store.hpp>
+#include <waos/debug_store.hpp>
 #include "session.hpp"
 
 namespace waos {

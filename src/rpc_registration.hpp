@@ -3,7 +3,7 @@
 #include <serialization/socket_rpc_server.hpp>
 #include <serialization/type_registry.hpp>
 #include <serialization/type_description.hpp>
-#include <examples/structures/debug_store.hpp>
+#include <waos/debug_store.hpp>
 
 namespace waos {
   namespace rpc_registration {

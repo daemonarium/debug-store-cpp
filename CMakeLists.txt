@@ -8,12 +8,22 @@ if(NOT TARGET cpp_rpc)
   include(FetchContent)
   FetchContent_Declare(cpp_rpc
     GIT_REPOSITORY https://github.com/daemonarium/rpc-cpp.git
-    GIT_TAG v0.2.0
+    GIT_TAG v0.3.0
     GIT_SHALLOW TRUE
   )
   FetchContent_MakeAvailable(cpp_rpc)
 endif()
 set(RPC_CPP_DIR ${cpp_rpc_SOURCE_DIR})
+
+if(NOT TARGET waos_debug_store)
+  include(FetchContent)
+  FetchContent_Declare(waos_contracts
+    GIT_REPOSITORY https://github.com/daemonarium/contracts.git
+    GIT_TAG v0.1.0
+    GIT_SHALLOW TRUE
+  )
+  FetchContent_MakeAvailable(waos_contracts)
+endif()
 
 include_directories(src)
 aux_source_directory(src SRC_FILES)
@@ -47,6 +57,7 @@ if(WASM)
     src
     ${RPC_CPP_DIR}/src
   )
+  target_link_libraries(${EXECUTABLE_NAME} PRIVATE waos_debug_store)
   target_compile_definitions(${EXECUTABLE_NAME}
     PRIVATE
       RPC_SERVER

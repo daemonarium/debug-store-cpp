@@ -1,8 +1,8 @@
 # Architecture
 
 The contract header is
-[rpc-cpp](https://github.com/daemonarium/rpc-cpp) `v0.1.0`,
-`src/examples/structures/debug_store.hpp`. USER, session, and the
+[contracts `include/waos/debug_store.hpp`](https://github.com/daemonarium/contracts/blob/v0.1.0/include/waos/debug_store.hpp).
+USER, session, and the
 filesystem client use flat message framing (`flat_socket_rpc_*`).
 This module does not use compressed module RPC.
 
