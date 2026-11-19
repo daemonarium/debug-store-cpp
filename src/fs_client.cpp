@@ -1,5 +1,6 @@
 #include "fs_client.hpp"
 #include "sockets.hpp"
+#include <waos/rpc_liveness.hpp>
 #include <socket/socket.h>
 #include <utils/socket_handlers.hpp>
 
@@ -8,6 +9,7 @@ namespace waos {
 
     std::shared_ptr<rpc_client_type> rpc_client;
     std::shared_ptr<waos::fs_rpc<rpc_client_type*>> fs_rpc;
+    std::unique_ptr<waos::rpc_liveness> liveness;
 
     namespace {
       std::shared_ptr<serialization::promise<void>> gate = serialization::promise<void>::resolved();
@@ -84,6 +86,17 @@ namespace waos {
       auto client_ptr = rpc_client.get();
       socket_handlers::register_socket_handler(socket_id, [client_ptr]() {
         client_ptr->handle_data();
+      });
+
+      auto liveness_socket = static_cast<std::uint32_t>(base_socket_id::LIVENESS);
+      socket_open(liveness_socket, &socket_options);
+      liveness = std::make_unique<waos::rpc_liveness>(
+        liveness_socket,
+        [](kernel::process_id, std::exception_ptr eptr) {
+          if(rpc_client) rpc_client->fail_pending(eptr);
+        });
+      socket_handlers::register_socket_handler(liveness_socket, []() {
+        if(liveness) liveness->handle_data();
       });
     }
 

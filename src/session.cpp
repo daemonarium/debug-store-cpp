@@ -62,6 +62,9 @@ namespace waos {
     }
 
     std::uint64_t session_id = next_session_id++;
+    if(next_session_socket == static_cast<std::uint32_t>(base_socket_id::LIVENESS)) {
+      next_session_socket++;
+    }
     std::uint32_t socket_id = next_session_socket++;
 
     struct socket_options socket_options = {

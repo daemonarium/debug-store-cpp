@@ -203,6 +203,38 @@ describe('debug-store WASM', () => {
     })
   })
 
+  it('begin rejects when fs dies mid-call', async () => {
+    await withTempRoot(async (root) => {
+      const ctx = await setupTestEnvironment(root)
+      try {
+        ctx.fsHandle.process.pausePump()
+        const pending = ctx.userClient.call(ctx.methodId('begin'), {
+          name: 'dying-fs',
+          process_id: 7n,
+          labels: {},
+        })
+        const settled = pending.then(
+          () => ({ ok: true as const }),
+          (error: unknown) => ({ ok: false as const, error })
+        )
+        await new Promise((resolve) => setImmediate(resolve))
+        await ctx.kernel.kill(ctx.fsHandle.process.id, 'boom')
+        const result = await Promise.race([
+          settled,
+          new Promise<never>((_, reject) => {
+            setTimeout(() => reject(new Error('begin hung after fs death')), 2000)
+          }),
+        ])
+        expect(result.ok).to.equal(false)
+        if (!result.ok) {
+          expect(String((result.error as Error).message)).to.include('boom')
+        }
+      } finally {
+        await ctx.cleanup()
+      }
+    })
+  })
+
   it('empty begin name raises debug_invalid_argument', async () => {
     await withTempRoot(async (root) => {
       const ctx = await setupTestEnvironment(root)

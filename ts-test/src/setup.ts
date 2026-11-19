@@ -1,10 +1,11 @@
+import { existsSync, statSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import os from 'node:os'
 import fsp from 'node:fs/promises'
 
-import { Kernel, ModuleProcess, LocalProcess, Direction } from '@daemonarium/kernel'
+import { Kernel, ModuleProcess, LocalProcess, Direction, monitor_flag, watchRpcClient } from '@daemonarium/kernel'
 import {
   SocketRpcClient,
   CodecRegistry,
@@ -110,8 +111,15 @@ export async function setupTestEnvironment(rootDir: string): Promise<TestContext
     socketOptions: SOCKET_OPTS,
   })
 
-  const wasmPath = join(__dirname, '../../build-web/debug-store.wasm')
-  const wasmCode = await readFile(wasmPath)
+  const wasmCandidates = [
+    join(__dirname, '../../build-web/debug-store.wasm'),
+    join(__dirname, '../../../../../build-matrix-root-wasm/debug-store.wasm'),
+  ].filter((path) => existsSync(path))
+  if (wasmCandidates.length === 0) {
+    throw new Error('debug-store.wasm not found')
+  }
+  wasmCandidates.sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)
+  const wasmCode = await readFile(wasmCandidates[0])
 
   const storeProcessId = 1
   const store = new ModuleProcess(kernel, storeProcessId, 2048, 5_000_000)
@@ -143,6 +151,13 @@ export async function setupTestEnvironment(rootDir: string): Promise<TestContext
   registerMessageCodecsInOrder(codecs, userRegistry, DEBUG_MESSAGE_TYPES, false)
 
   const userClient = new SocketRpcClient(userSocket, userRegistry, codecs)
+  if (store.getSocket(63)) {
+    await kernel.monitor(fsHandle.process.id, storeProcessId, 63, {
+      flags: monitor_flag.KILLED | monitor_flag.ERROR,
+    })
+  }
+  recorder.createSocket(2, SOCKET_OPTS)
+  await watchRpcClient(kernel, recorder.id, 2, storeProcessId, userClient)
 
   const methods = new Map(
     userRegistry.getMethods().map((m) => [m.memberName, m.methodId])
@@ -192,6 +207,7 @@ export async function openSessionChannel(
   registerMessageCodecsInOrder(codecs, registry, DEBUG_MESSAGE_TYPES, true)
 
   const client = new SocketRpcClient(socket, registry, codecs)
+  await watchRpcClient(ctx.kernel, ctx.recorder.id, 2, ctx.storeProcessId, client)
   for (const name of DEBUG_MESSAGE_TYPES) {
     client.registerMessageType(name)
   }
